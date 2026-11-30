@@ -301,22 +301,6 @@ def pick_threshold(y_va, s_va, target_fpr):
     return float(thr[valid[-1]]) if len(valid) > 0 else 1.0
 
 
-def predict_new(model, X, threshold=None):
-    """Dự đoán trên dữ liệu thô mới (numpy hoặc tensor) — dùng trực tiếp trong app.py."""
-    X_np = np.nan_to_num(np.asarray(X, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
-    X_t = torch.as_tensor(X_np, dtype=torch.float32, device=dev)
-    thr = [t.to(dev) for t in model["thresholds"]]
-    with torch.no_grad():
-        Xb = binning(X_t, thr)
-        Xb = efb_transform(Xb, model["bundles"], model["default"])
-        trees = [
-            {k: (v.to(dev) if torch.is_tensor(v) else v) for k, v in t.items()}
-            for t in model["trees"]
-        ]
-        prob = predict_proba(trees, model["init_score"], Xb).cpu().numpy()
-    use_thr = model["threshold"] if threshold is None else float(threshold)
-    labels = (prob >= use_thr).astype(int)
-    return labels, prob
 
 
 # ================== 6. Chạy huấn luyện & lưu 3 file chuẩn ==================
